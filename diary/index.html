@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新人立委到職日記</title>
+<meta name="claude:search" content="認識立法院大挑戰的序章，可玩的互動小遊戲。玩家扮演一位虛構的新人立法委員，從當選、報到、聘助理、選委員會，到度過第一個星期：星期一三四委員會、星期二五院會、國是論壇、報告事項、討論事項、口頭質詢與書面質詢。右側有制度小卡和立法院真實會議統計的現實對照。也可稱為立法院基本認識、立委的一週、立法院運作入門。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 版面想法：一個舞台、一句話、一個按鈕。議案自己說話，制度說明收在小卡裡。 */
+:root{
+  --paper:#eef1ec;--sheet:#fbfcf9;--ink:#1b2321;--muted:#5a6964;
+  --rule:#c7d0c9;--seal:#c23a22;--ledger:#2c5f58;--wash:#e2eae4;
+  --kai:"LXGW WenKai TC","BiauKai","DFKai-SB","Kaiti TC",serif;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#101614;--sheet:#19221f;--ink:#e6ece8;--muted:#95a49e;
+    --rule:#34423d;--seal:#f0755b;--ledger:#84c9bd;--wash:#22302b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#101614;--sheet:#19221f;--ink:#e6ece8;--muted:#95a49e;
+  --rule:#34423d;--seal:#f0755b;--ledger:#84c9bd;--wash:#22302b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ledger);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 56px;display:flex;flex-direction:column;gap:14px}
+
+.mast{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.mast h1{font-family:var(--kai);font-size:26px;margin:0;line-height:1.2}
+.mast h1 em{font-style:normal;color:var(--seal)}
+.day{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.day b{color:var(--ink);font-weight:700}
+
+/* 路線 */
+.route{display:flex;list-style:none;margin:0;padding:0;gap:0}
+.route li{flex:1;min-width:0;text-align:center;font-size:11.5px;color:var(--muted);position:relative;padding-top:16px;white-space:nowrap}
+.route li::before{content:"";position:absolute;top:4px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--sheet);border:2px solid var(--rule);z-index:1}
+.route li::after{content:"";position:absolute;top:8px;left:-50%;width:100%;height:2px;background:var(--rule)}
+.route li:first-child::after{display:none}
+.route li.done::before{background:var(--seal);border-color:var(--seal)}
+.route li.done::after,.route li.now::after{background:var(--seal)}
+.route li.skip{text-decoration:line-through;opacity:.55}
+.route li.skip::before{border-style:dashed}
+.route li.skip::after{background:var(--seal);opacity:.5}
+.route li.now{color:var(--ink);font-weight:700}
+.route li.now::before{border-color:var(--seal);box-shadow:0 0 0 4px color-mix(in srgb,var(--seal) 22%,transparent)}
+
+/* 舞台 */
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .kai{font-family:var(--kai)}
+.ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:1.2}
+.mute{stroke:var(--rule)}
+.fi{fill:var(--ink)}
+.paper{fill:var(--sheet);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.paper.alt{fill:var(--wash)}
+.mini{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.mini.alt{fill:var(--wash)}
+.mini.pick{stroke:var(--seal);stroke-width:3}
+svg text.res.held{fill:var(--ledger)}
+svg text.res{fill:var(--seal);font-family:var(--kai);font-weight:700}
+.other{fill:var(--wash);stroke:var(--muted);stroke-width:1.4;stroke-linejoin:round}
+.skin{fill:var(--sheet);stroke:var(--ink);stroke-width:2}
+.p1{fill:var(--ledger);stroke:var(--ink);stroke-width:2}
+.p2{fill:var(--muted);stroke:var(--ink);stroke-width:2}
+.p3{fill:var(--wash);stroke:var(--ink);stroke-width:2}
+.wood{fill:var(--wash);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.dark{fill:var(--ink)}
+.door{fill:var(--wash);stroke:var(--ink);stroke-width:2;cursor:pointer}
+.door-open{fill:var(--ink);stroke:var(--ink);stroke-width:2}
+.sealfill{fill:var(--seal)}
+.board{fill:var(--wash);stroke:var(--ink);stroke-width:1.5}
+svg text.yes{fill:var(--ledger)}svg text.no{fill:var(--seal)}
+.yesf{fill:var(--ledger)}.nof{fill:var(--seal)}
+.hold rect{fill:none;stroke:var(--ledger);stroke-width:2.5}
+.hold text{fill:var(--ledger);font-family:var(--kai);font-weight:700}
+.stamp rect{fill:none;stroke:var(--seal);stroke-width:2.5}
+.stamp text{fill:var(--seal);font-family:var(--kai);font-weight:700}
+.say rect{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.lbl{font-size:11px;fill:var(--muted)}
+.dust{fill:var(--muted);opacity:.55}
+
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes stampin{0%{transform:scale(2.6);opacity:0}60%{transform:scale(.92);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes bang{0%{transform:rotate(-38deg)}55%{transform:rotate(8deg)}100%{transform:rotate(0)}}
+@keyframes slam{0%{transform:translateY(-46px)}60%{transform:translateY(4px)}100%{transform:translateY(0)}}
+@keyframes fall{0%{transform:translateY(-40px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(230px) rotate(300deg);opacity:0}}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.bob,.pop,.stampin,.bang,.slam,.conf,.zz{transform-box:fill-box;transform-origin:center}
+.bob{animation:bob 2.2s ease-in-out infinite}
+.pop{animation:pop .45s cubic-bezier(.3,1.4,.5,1) both}
+.stampin{animation:stampin .4s ease-out both}
+.bang{transform-origin:10% 90%;animation:bang .35s ease-in both}
+.slam{animation:slam .4s ease-in both}
+.conf{animation:fall 2.4s linear both}
+.zz{animation:zz 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bob,.pop,.stampin,.bang,.slam,.zz,.bubble{animation:none}.conf{display:none}}
+
+/* 對話 */
+.bubble{position:relative;background:var(--sheet);border:2px solid var(--ink);border-radius:14px;padding:12px 16px;font-family:var(--kai);font-size:20px;line-height:1.45;min-height:58px;animation:fade .3s ease-out both;text-wrap:pretty}
+.bubble::before{content:"";position:absolute;top:-10px;left:36px;width:16px;height:16px;background:var(--sheet);border-left:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+.go{background:var(--seal);color:#fff;border:0;border-radius:8px;padding:14px 18px;font-weight:700;font-size:17px;width:100%;transition:transform .1s}
+.go:active{transform:scale(.98)}
+.go.alt{background:var(--ledger);color:var(--sheet)}
+
+details.card{border:1px dashed var(--rule);border-radius:6px;padding:8px 14px;font-size:14.5px;background:color-mix(in srgb,var(--wash) 50%,transparent)}
+details.card summary{cursor:pointer;color:var(--ledger);font-weight:500}
+details.card p{margin:8px 0 4px}
+details.card small{color:var(--muted)}
+
+/* 結局 */
+.end{display:flex;flex-direction:column;gap:14px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fact{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:10px 6px;text-align:center}
+.fact b{display:block;font-family:var(--kai);font-size:30px;line-height:1.1;color:var(--seal);font-variant-numeric:tabular-nums}
+.fact span{font-size:12.5px;color:var(--muted)}
+.end h2{font-family:var(--kai);font-size:21px;margin:6px 0 0}
+.end p{margin:0;color:var(--muted);font-size:14.5px}
+.locks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lock{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;background:var(--wash);opacity:.8}
+.lock.open{opacity:1;background:var(--sheet);border:2px solid var(--seal);text-align:left;font:inherit}
+.lock b{display:block;font-family:var(--kai);font-size:17px}
+.lock span{font-size:12.5px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--ledger);text-decoration:underline;text-underline-offset:3px;font-size:14px;align-self:center}
+.note{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px;margin-top:8px}
+
+/* 現實對照 */
+.real{background:var(--sheet);border:1px solid var(--rule);border-top:4px solid var(--ledger);border-radius:6px;padding:14px 16px 16px;font-size:14.5px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.real .eyebrow{font-size:12px;letter-spacing:.14em;color:var(--ledger);font-weight:700;margin:0}
+.real h2{font-family:var(--kai);font-size:20px;margin:0;line-height:1.3}
+.real p{margin:0}
+.real .cap{color:var(--muted);font-size:13.5px}
+.real .src{font-size:12.5px;color:var(--muted)}
+.real a{color:var(--ledger);text-underline-offset:3px}
+.real .wait{border:1px dashed var(--rule);border-radius:6px;padding:22px 14px;text-align:center;color:var(--muted);font-size:13.5px}
+.doc{border:1px solid var(--ink);padding:12px 14px;font-family:var(--kai);font-size:15px;line-height:1.65;display:flex;flex-direction:column;gap:8px}
+.doc.fresh{animation:fade .35s ease-out both}
+.doc .no{font-family:var(--sans);font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:6px}
+.doc b{font-family:var(--sans);font-size:12px;color:var(--seal);letter-spacing:.08em;display:block}
+.doc table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px}
+.doc th,.doc td{border:1px solid var(--rule);padding:6px 8px;vertical-align:top;text-align:left}
+.doc th{font-family:var(--sans);font-size:12px;font-weight:500;background:var(--wash)}
+.doc ins{text-decoration:none;background:color-mix(in srgb,var(--seal) 22%,transparent);padding:1px 0}
+.flow{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;font-family:var(--sans);font-size:13px;counter-reset:f}
+.flow li{counter-increment:f;border:1px solid var(--rule);border-radius:4px;padding:1px 8px;background:var(--sheet);display:flex;align-items:center}
+.flow li::before{content:counter(f);font-size:11px;color:var(--muted);margin-right:5px}
+.flow li:not(:last-child){margin-right:16px;position:relative}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-15px;color:var(--muted);font-size:12px}
+.flow li.on{border:2px solid var(--seal);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{border:1px solid var(--rule);border-radius:4px;padding:0 7px;font-size:14px;background:var(--sheet)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tl li{display:grid;grid-template-columns:5.6em 1fr;gap:8px}
+.tl time{font-family:var(--sans);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+.big{font-size:34px;line-height:1.1;color:var(--seal);font-weight:700}
+.big small{font-size:15px;color:var(--ink);font-weight:400}
+@media (min-width:940px){
+  .wrap{max-width:1080px;display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);column-gap:28px;row-gap:14px;align-items:start}
+  .wrap>*{grid-column:1}
+  .wrap>.real{grid-column:2;grid-row:1/span 9;position:sticky;top:16px}
+}
+
+.mef{fill:var(--seal);stroke:var(--ink);stroke-width:2}
+.cellc{fill:var(--wash);stroke:var(--ink);stroke-width:1.5}
+.cellh{fill:var(--ledger);stroke:var(--ink);stroke-width:1.5}
+.cellon{fill:var(--sheet);stroke:var(--seal);stroke-width:3}
+.route.tight li{font-size:10.5px}
+.route.tight li::before{width:7px;height:7px;margin-left:-3.5px;top:5px}
+.doc td{font-family:var(--sans);font-size:13px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.choices.two{grid-template-columns:1fr 1fr}
+.choices .lock{cursor:pointer}
+a.go{display:block;text-align:center;text-decoration:none}
+.bars{display:flex;flex-direction:column;gap:5px;font-family:var(--sans);font-size:13px}
+.bars div{display:grid;grid-template-columns:5em 1fr 2.6em;align-items:center;gap:8px}
+.bars i{display:block;height:12px;background:var(--ledger);border-radius:2px}
+.bars b{font-family:var(--sans);font-size:13px;color:var(--ink);letter-spacing:0;text-align:right;font-variant-numeric:tabular-nums}
+.doc .bars b{display:block}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const ST=['當選','報到','會期','助理','分組','召委','質詢','週五','週一','週二','週三','回顧'];
+const TYPES=[['區域立委','73 席','每個選區選出一位'],['原住民立委','6 席','平地、山地原住民各 3 席'],['不分區立委','34 席','依政黨票的比例分配']];
+const COMS=['內政','外交及國防','經濟','財政','教育及文化','交通','司法及法制','社會福利及衛生環境'];
+const ROLES=['政策','選服','公關'],MINS=8,MAXS=14;
+const DAYS=['當選之後','2 月 1 日・報到','報到之後','組辦公室','開議之後','委員會組成之後','會期開始・院會','星期五・院會','星期一・委員會','星期二・院會','星期三、四・委員會','週末'];
+const FRESH=()=>({scene:0,sub:0,type:null,staff:[],want:null,com:null,q:null});
+let S=FRESH();
+const drawn=()=>(S.want+3)%8;
+const CH1='https://openfunltd.github.io/ly-knowledge-game/';
+
+function bill(x,y,o={}){
+  const m=o.mood||'happy';
+  const eyes=m==='sleep'?'<path d="M-10 -4h7M3 -4h7" class="ln"/>':'<circle cx="-6" cy="-4" r="2.4" class="fi"/><circle cx="6" cy="-4" r="2.4" class="fi"/>';
+  const mouth={happy:'M-5 4q5 6 10 0',flat:'M-4 6h8',sleep:'M-2 7h4',wow:'M-3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',sad:'M-5 8q5 -5 10 0'}[m];
+  let ex='';
+  (o.seals||[]).forEach((_,i)=>ex+=`<circle cx="${-12+i*8}" cy="22" r="3.2" class="sealfill"/>`);
+  for(let i=0;i<(o.dust||0);i++)ex+=`<circle cx="${-16+((i*11)%34)}" cy="${-31-(i%2)*3}" r="${2+(i%3)*.6}" class="dust"/>`;
+  if(o.law)ex+=`<path d="M-20 8l40 -14v9l-40 14z" class="sealfill"/><text x="0" y="12" text-anchor="middle" font-size="9" font-weight="700" style="fill:#fff" transform="rotate(-19)">法律</text>`;
+  const inner=`<g class="${o.still?'':'bob'}"><path d="M-8 28v9M8 28v9" class="ln"/><path d="M-20 -28h30l10 10v46h-40z" class="paper ${o.alt?'alt':''}"/><path d="M10 -28v10h10" class="ln thin"/>${o.tag?`<text x="-4" y="-14" text-anchor="middle" font-size="9" font-weight="700">${o.tag}</text>`:'<path d="M-13 -18h16" class="ln thin mute"/>'}<path d="M-13 14h26" class="ln thin mute"/>${eyes}<path d="${mouth}" class="ln"/>${ex}</g>`;
+  return `<g transform="translate(${x} ${y}) rotate(${o.rot||0}) scale(${o.s||1})"><g class="${o.pop?'pop':''}">${inner}</g></g>`;
+}
+function other(x,y,r=0,s=1){return `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M-14 -20h20l8 8v32h-28z" class="other"/>`;}
+function person(x,y,c='p1',o={}){
+  return `<g transform="translate(${x} ${y}) scale(${o.s||1})"><g class="${o.pop?'pop':''}">${o.hand?'<path d="M12 8l9 -20" class="ln"/>':''}<path d="M-13 30v-12a13 13 0 0 1 26 0v12z" class="${c}"/><circle cy="-6" r="9" class="skin"/></g></g>`;
+}
+function stamp(x,y,t,r=-8,fresh=true){
+  const w=t.length*22+16;
+  return `<g transform="translate(${x} ${y}) rotate(${r})"><g class="stamp ${fresh?'stampin':''}"><rect x="${-w/2}" y="-17" width="${w}" height="34" rx="3"/><text text-anchor="middle" y="7" font-size="20">${t}</text></g></g>`;
+}
+function say(x,y,lines,w){
+  const h=lines.length*18+12;
+  return `<g transform="translate(${x} ${y})"><g class="say pop"><rect x="${-w/2}" y="0" width="${w}" height="${h}" rx="8"/>${lines.map((l,i)=>`<text text-anchor="middle" y="${20+i*18}" font-size="12.5">${l}</text>`).join('')}</g></g>`;
+}
+function label(t){return `<text x="14" y="22" class="lbl">${t}</text>`;}
+function floor(y=232){return `<path d="M0 ${y}h360" class="ln thin mute"/>`;}
+function chamber(speech){
+  let g=label('立法院院會')+floor();
+  g+=person(180,50,'p2')+`<path d="M130 70h100v44h-100z" class="wood"/><text x="180" y="97" text-anchor="middle" font-size="12">主席</text>`;
+  if(speech)g+=speech;
+  for(let r=0;r<2;r++)for(let i=0;i<9;i++)g+=`<circle cx="${60+i*30+(r?15:0)}" cy="${250+r*14}" r="5" class="p3"/>`;
+  return g;
+}
+function me(x,y,o={}){return person(x,y,'mef',o);}
+function week(hi){
+  const d=['一','二','三','四','五'],k=['委員會','院會','委員會','委員會','院會'];
+  let g='';
+  d.forEach((t,i)=>{const x=24+i*64,on=hi==='all'||hi===i||(Array.isArray(hi)&&hi.includes(i)),h=k[i]==='院會';
+    g+=`<g ${on?'':'opacity=".4"'}><rect x="${x}" y="0" width="56" height="50" rx="4" class="${h?'cellh':'cellc'}"/><text x="${x+28}" y="19" text-anchor="middle" font-size="12" font-weight="700" ${h?'style="fill:#fff"':''}>星期${t}</text><text x="${x+28}" y="38" text-anchor="middle" font-size="12" ${h?'style="fill:#fff"':''}>${k[i]}</text></g>`;});
+  return g;
+}
+function comRoom(line,hand,top){
+  let g=floor(246);
+  g+=person(120,74,'p2')+person(180,74,'p2')+person(240,74,'p2')+`<path d="M84 98h192v30h-192z" class="wood"/><text x="180" y="118" text-anchor="middle" font-size="12">${top||'部長和官員'}</text>`;
+  if(line)g+=say(180,138,line,262);
+  g+=`<path d="M40 232h280" class="ln thin mute"/>`;
+  [70,125,235,290].forEach((x,i)=>g+=person(x,214,['p1','p3','p1','p3'][i],{s:.9}));
+  g+=me(180,212,{hand});
+  return g;
+}
+function calendar(){
+  let g='';
+  for(let m=1;m<=12;m++){const c=(m-1)%6,r=Math.floor((m-1)/6),x=24+c*53,y=50+r*74,on=(m>=2&&m<=5)||m>=9;
+    g+=`<rect x="${x}" y="${y}" width="47" height="60" rx="4" class="${on?'cellh':'cellc'}" ${on?'':'opacity=".55"'}/><text x="${x+23.5}" y="${y+26}" text-anchor="middle" font-size="14" font-weight="700" ${on?'style="fill:#fff"':''}>${m} 月</text>${on?`<text x="${x+23.5}" y="${y+46}" text-anchor="middle" font-size="10.5" style="fill:#fff">${m<=5?'上半年會期':'下半年會期'}</text>`:''}`;}
+  return g+`<text x="180" y="222" text-anchor="middle" font-size="13">一年 2 個會期 × 任期 4 年 = 8 個會期</text>`;
+}
+function comGrid(hi,dim){
+  let g='';
+  COMS.forEach((c,i)=>{const col=i%4,r=Math.floor(i/4),x=14+col*84,y=40+r*96,on=hi.includes(i),short=c.length>5?[c.slice(0,Math.ceil(c.length/2)),c.slice(Math.ceil(c.length/2))]:[c];
+    g+=`<g ${dim&&!on?'opacity=".4"':''}><rect x="${x}" y="${y}" width="76" height="82" rx="4" class="${on?'cellon':'cellc'}"/>${short.map((l,k)=>`<text x="${x+38}" y="${y+(short.length>1?32:42)+k*18}" text-anchor="middle" font-size="12.5" font-weight="700">${l}</text>`).join('')}<text x="${x+38}" y="${y+72}" text-anchor="middle" font-size="10" class="lbl">${i===S.want&&S.sub>0&&S.com===null?'我想去':i===drawn()&&S.sub>0&&S.com===null?'抽到':'委員會'}</text></g>`;});
+  return g;
+}
+
+const SCENES=[
+// 0 當選
+{svg(){
+  let g=label('中央選舉委員會　當選公告')+floor();
+  TYPES.forEach((t,i)=>{const x=24+i*108,on=S.type===i;
+    g+=`<g ${S.type!==null&&!on?'opacity=".4"':''}><rect x="${x}" y="46" width="96" height="92" rx="5" class="${on?'cellon':'cellc'}"/><text x="${x+48}" y="72" text-anchor="middle" font-size="13" font-weight="700">${t[0]}</text><text x="${x+48}" y="104" text-anchor="middle" font-size="24" class="kai" font-weight="700">${t[1].replace(' 席','')}</text><text x="${x+48}" y="124" text-anchor="middle" font-size="11" class="lbl">席</text></g>`;});
+  g+=me(180,196,{pop:S.type===null});
+  if(S.type!==null)g+=stamp(268,200,'當選',-10);
+  return g;},
+ say(){return S.type===null?'我當選立法委員了！我是哪一種立委呢？':['我是區域立委，我的選區選出了我。','我是原住民立委，由原住民選民選出。','我是不分區立委，從政黨名單當選，沒有自己的選區。'][S.type];},
+ choices(){return S.type===null?TYPES.map((t,i)=>[i,t[0],t[2]]):null;},
+ pick(i){S.type=i;},done(){return S.type!==null;},
+ card:['立委有哪幾種？','立法委員共 113 人，任期 4 年。其中 73 人由各直轄市、縣市的選區選出，平地、山地原住民各 3 人，另外 34 人依政黨票比例從政黨名單選出（全國不分區及僑居國外國民）。政黨要拿到 5% 以上的政黨票才能分配席次。','憲法增修條文第 4 條']},
+// 1 報到
+{svg(){
+  let g=label(['立法院','立法院議場　預備會議','立法院議場　預備會議'][S.sub])+floor();
+  if(!S.sub)g+=`<path d="M70 232v-120l110 -46l110 46v120z" class="wood"/><path d="M160 232v-56h40v56z" class="door-open"/><text x="180" y="140" text-anchor="middle" font-size="15" class="kai" font-weight="700">立法院</text>`+me(96,208,{pop:true});
+  else if(S.sub===1){g+=person(180,70,'p2')+`<text x="180" y="118" text-anchor="middle" font-size="12">監誓的大法官</text>`+say(180,128,['我：「余誓以至誠…」'],170);[60,110,250,300].forEach((x,i)=>g+=person(x,204,['p1','p3','p1','p3'][i],{s:.9,hand:true}));g+=me(180,204,{hand:true});}
+  else{g+=`<path d="M150 150h60v60h-60z" class="wood"/><path d="M162 150h36" class="ln"/><text x="180" y="188" text-anchor="middle" font-size="12">票匭</text>`+other(180,128,0,.7)+me(110,196)+person(250,196,'p1')+person(296,196,'p3')+stamp(180,70,'院長選舉',-4);}
+  return g;},
+ say(){return ['2 月 1 日，我到立法院報到。','先宣誓就職。從這一刻起，我是立法委員了。','同一天，113 位委員投票，互選出院長和副院長。'][S.sub];},
+ btn(){return ['走進議場','投票選院長',null][S.sub];},act(){S.sub++;},done(){return S.sub===2;},
+ card:['報到第一天做什麼？','立委每年 2 月 1 日和 9 月 1 日起報到。每屆第一個會期的報到首日舉行預備會議，進行就職宣誓和院長、副院長選舉。院長、副院長由全體立委互選，全體委員都是當然候選人；得到出席人數過半數的票當選，第一次沒有人過半，就由得票最多的兩位再投一次。','立法院職權行使法第 2、3 條；立法委員互選院長副院長辦法第 1、1-1、4 條；宣誓條例']},
+// 2 會期
+{svg(){
+  let g=label('我的行事曆')+floor();
+  if(!S.sub)g+=`<path d="M120 70h120v150h-120z" class="paper"/><path d="M120 100h120" class="ln"/><text x="180" y="160" text-anchor="middle" font-size="22" class="kai" font-weight="700">行事曆</text>`+me(70,200);
+  else g+=calendar();
+  return g;},
+ say(){return ['我領到一本行事曆。接下來四年要怎麼過？','一年兩個會期：2 到 5 月、9 到 12 月。下半年要審中央政府總預算，常被叫做「預算會期」；上半年則被叫做「法案會期」。'][S.sub];},
+ btn(){return S.sub?null:'翻開行事曆';},act(){S.sub=1;},done(){return S.sub===1;},
+ card:['什麼是會期？','立法院每年自行集會兩次：第一次 2 月到 5 月底，第二次 9 月到 12 月底，必要時可以延長。實際哪一天開議，由各黨團協商決定。「法案會期」「預算會期」是習慣的叫法，法規裡沒有這兩個詞；預算會期也會審法案。','憲法第 68 條；立法院職權行使法第 2 條']},
+// 3 助理
+{svg(){
+  let g=label('我的委員辦公室')+floor(250);
+  for(let i=0;i<MAXS;i++){const c=i%7,r=Math.floor(i/7),x=36+c*48,y=74+r*88,s=S.staff[i];
+    g+=`<rect x="${x-18}" y="${y+22}" width="36" height="16" rx="2" class="wood" ${i>=MINS&&s===undefined?'opacity=".45"':''}/>`;
+    if(s!==undefined)g+=person(x,y-6,['p1','p2','p3'][s],{s:.8,pop:i===S.staff.length-1})+`<text x="${x}" y="${y+52}" text-anchor="middle" font-size="10.5">${ROLES[s]}</text>`;
+    else g+=`<circle cx="${x}" cy="${y}" r="10" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:3 3"/>`;}
+  g+=`<text x="346" y="22" text-anchor="end" font-size="12">已聘 <tspan font-weight="700">${S.staff.length}</tspan> 人（8 到 14 人）</text>`;
+  return g;},
+ say(){const n=S.staff.length;return n===0?'一個人忙不過來。我可以聘 8 到 14 位公費助理，先請誰呢？':n<MINS?`已經請了 ${n} 位，至少要 ${MINS} 位。`:n<MAXS?`${n} 位了。可以再請，也可以就這樣開工。`:'14 位，額滿了！';},
+ choices(){return S.staff.length<MAXS&&!S.sub?ROLES.map((r,i)=>[i,'＋'+r+'助理',['研究法案、準備質詢','處理民眾的陳情和請託','對媒體和大眾說明'][i]]):null;},
+ pick(i){S.staff.push(i);},
+ btn(){return !S.sub&&S.staff.length>=MINS?'就這樣，開工':null;},act(){S.sub=1;},done(){return S.sub===1;},
+ card:['委員辦公室有哪些人？','每位立委可以聘 8 到 14 位公費助理，由委員自己聘用，和委員同進退，費用由立法院編列預算。助理怎麼分工，法律沒有規定；這裡的政策、選服、公關是這個故事的分法，實際上每個辦公室不一樣。','立法院組織法第 32 條']},
+// 4 分組
+{svg(){
+  let g=label('八個常設委員會')+floor(250);
+  g+=S.want===null?comGrid([],false):S.com===null?comGrid([S.want,drawn()],true):comGrid([S.com],true);
+  if(S.com!==null)g+=stamp(180,246,S.com===S.want?'換籤':'參加',-6);
+  return g;},
+ say(){return S.want===null?'每位委員只能參加一個委員會。我想去哪一個？':S.com===null?`想去${COMS[S.want]}委員會的人比席次多，黨團排不定，只好抽籤。我抽到的是${COMS[drawn()]}委員會。`:S.com===S.want?`我找到一位同黨團、抽到${COMS[S.want]}的委員，他願意跟我換。黨團負責人簽了名。`:`抽到哪就去哪。這一年我在${COMS[S.com]}委員會。`;},
+ choices(){return S.want===null?COMS.map((c,i)=>[i,c,'']):S.com===null?[[0,'找人換籤','跟同黨團的委員互換'],[1,'就去抽到的','抽到哪就去哪']]:null;},
+ pick(i){if(S.want===null){S.want=i;S.sub=1;}else S.com=i===0?S.want:drawn();},done(){return S.com!==null;},
+ card:['委員會怎麼分？','8 個常設委員會各 13 到 15 席，每位委員只能參加一個，每年第一個會期重新組成。各黨團在每個委員會有幾席，依政黨比例算出來；誰去哪裡，由黨團提出名單，黨團沒有排定的才抽籤，由副院長主持並代抽。沒有黨團和少數黨團的委員則一律抽籤。抽完之後，同黨團的委員可以互換，要黨團負責人簽名。','立法院各委員會組織法第 3 條至第 3 條之 3；黨團所屬委員參加常設委員會抽籤辦法第 3、9 條；無黨籍及少數黨團委員參加常設委員會抽籤辦法']},
+// 5 召委
+{svg(){
+  let g=label(COMS[S.com]+'委員會')+floor(246);
+  if(!S.sub){g+=`<path d="M150 96h60v56h-60z" class="wood"/><path d="M162 96h36" class="ln"/><text x="180" y="130" text-anchor="middle" font-size="12">票匭</text>`;[60,110,250,300].forEach((x,i)=>g+=person(x,212,['p1','p3','p1','p3'][i],{s:.9}));g+=me(180,212);}
+  else{g+=person(140,90,'p1',{pop:true})+person(220,90,'p3',{pop:true})+`<path d="M84 122h192v30h-192z" class="wood"/><text x="180" y="142" text-anchor="middle" font-size="12">召集委員 2 位，輪流當主席</text>`+stamp(292,66,'當選',-8);[60,110,250,300].forEach((x,i)=>g+=person(x,212,['p1','p3','p1','p3'][i],{s:.9}));g+=me(180,212);}
+  return g;},
+ say(){return ['委員會組成後的第一件事：選召集委員。每人一票。','兩位召委選出來了。接下來這個會期，委員會每週審什麼，由輪值的召委決定。'][S.sub];},
+ btn(){return S.sub?null:'投下我的一票';},act(){S.sub=1;},done(){return S.sub===1;},
+ card:['召委是誰？','每個委員會有 2 位召集委員，每個會期由委員會的委員互選一次，可以連任。方式是無記名、每人圈一位，得票多的當選，同票就抽籤；如果全體同意，也可以不投票，直接推選。召委輪流當會議主席，委員會的議程由輪值的召委決定。','立法院各委員會組織法第 3 條之 4、第 4 條、第 4 條之 1；立法院各委員會召集委員選舉辦法第 4、5、8 條']},
+// 6 總質詢
+{svg(){
+  const sp=S.q===null?say(180,120,S.sub?['黨團幹部：「這次總質詢，','我們黨團有幾個名額…」']:['行政院長：「以上是施政報告。」'],220):S.q===0?say(180,120,['我問一句，院長答一句。','一共 30 分鐘。'],200):say(180,120,['我把問題寫成書面送出去，','等行政院的書面答復。'],210);
+  return `<g transform="translate(0 6)">${chamber(sp)}</g>`+(S.q===1?bill(300,196,{s:.6,mood:'flat',still:true,tag:'質詢',pop:true}):'');},tall:1,
+ say(){return S.q===null?(S.sub?'每個黨團有幾個人上場，是黨團之間談好的。我要爭取上台嗎？':'會期一開始，行政院長到院會做施政報告。接下來幾次院會都是「總質詢」。'):S.q===0?'我排進名單了：當面問院長，當場回答。一個會期只有這一輪。':'我沒有上台，改提書面質詢，一樣會列入紀錄、刊在公報上。';},
+ btn(){return S.q===null&&!S.sub?'誰可以上台質詢？':null;},act(){S.sub=1;},
+ choices(){return S.q===null&&S.sub?[[0,'爭取上台','口頭質詢，即問即答'],[1,'改提書面','寫下來，等書面答復']]:null;},
+ pick(i){S.q=i;},done(){return S.q!==null;},
+ card:['總質詢和一般質詢差在哪？','「總質詢」是對整個行政院：行政院長每年 2 月底前和 9 月底前到院會做施政報告，立委可以向院長和各部會首長提出口頭或書面質詢。口頭質詢是即問即答，個人質詢最多兩個議題、合計不超過 30 分鐘。書面質詢由立法院送交行政院，行政院應在 15 日內書面答復。平常在委員會的質詢，對象則是那個委員會對應的部會。','立法院職權行使法第 16、18、20、23 條。「總質詢」是通稱；各黨團上場人次由黨團協商決定，依公報與協商紀錄']},
+// 7 週五
+{svg(){
+  const sp=[null,say(180,120,['我：「今天我想談一件事…」','（每人 3 分鐘，官員不用回答）'],236),say(180,120,['主席：「報告事項第 1 案…','交○○委員會審查。」'],210)][S.sub];
+  let g=`<g transform="translate(0 44)">${chamber(sp)}</g><g transform="translate(0 6)">${week(4)}</g>`;
+  ['國是論壇','報告事項'].forEach((t,i)=>g+=`<g transform="translate(${110+i*140} 258)"><rect x="-52" y="-13" width="104" height="24" rx="12" class="${S.sub===i+1?'cellon':'cellc'}" ${S.sub>i?'':'opacity=".5"'}/><text text-anchor="middle" y="4" font-size="12" font-weight="${S.sub===i+1?700:400}">${t}</text></g>`);
+  return g;},tall:2,
+ say(){return ['總質詢結束後，院會回到平常的樣子。一次院會從星期五開始。','早上 9 點是國是論壇：想講的委員登記、抽籤，上台講 3 分鐘。','接著是報告事項：新的議案唸過標題，交給委員會。今天先開到這裡。'][S.sub];},
+ btn(){return ['登記國是論壇','進行報告事項',null][S.sub];},act(){S.sub++;},done(){return S.sub===2;},
+ card:['什麼是「五二一次會」？','院會在每星期二、星期五開會。議事規則允許經黨團協商同意後，把幾天合併成一次會議；實際上通常是星期五開始、下星期二接著開，算同一次會，俗稱「五二一次會」。每次院會上午 9 點起，委員可以就國是問題發言，總共不超過 1 小時，依抽籤順序每人 3 分鐘，這段時間通稱國是論壇。','立法院議事規則第 20、22 條。「五二一次會」「國是論壇」都是通稱，條文沒有這兩個詞']},
+// 8 週一
+{svg(){return `<g transform="translate(0 30)">${label('')}${comRoom(S.sub?['我：「部長，這項計畫','今年的進度到哪裡了？」']:['主席：「本會委員 6 加 2 分鐘，','非本會委員 4 加 1 分鐘。」'],S.sub===1)}</g><g transform="translate(0 6)">${week(0)}</g>`;},tall:1,
+ say(){return [`星期一，${COMS[S.com]}委員會開會，部長來報告。主席先宣告每個人能講多久。`,'輪到我了。在委員會，我問的是這個委員會對應的部會。'][S.sub];},
+ btn(){return S.sub?null:'登記發言';},act(){S.sub=1;},done(){return S.sub===1;},
+ card:['委員會的質詢怎麼進行？','委員會可以邀請相關部會來做業務報告並備質詢。每個人能講多久，法規沒有統一規定，由各委員會的主席在開始前宣告；通常本會委員時間較長，別的委員會的委員也可以來，但時間較短。法規也沒有規定委員會在星期幾開會，實際上集中在星期一、三、四；有時不開會，改排考察。','立法院各委員會組織法第 2 條；憲法第 67 條。發言時間與開會日為實際紀錄，見右側']},
+// 9 週二
+{svg(){
+  const sp=[null,say(180,120,['主席：「進行討論事項第 1 案。」'],218),say(180,120,['主席：「本案交黨團協商。」'],200)][S.sub];
+  let g=`<g transform="translate(0 44)">${chamber(sp)}</g><g transform="translate(0 6)">${week([1,4])}</g>`;
+  ['討論事項','黨團協商'].forEach((t,i)=>g+=`<g transform="translate(${110+i*140} 258)"><rect x="-52" y="-13" width="104" height="24" rx="12" class="${S.sub===i+1?'cellon':'cellc'}" ${S.sub>i?'':'opacity=".5"'}/><text text-anchor="middle" y="4" font-size="12" font-weight="${S.sub===i+1?700:400}">${t}</text></g>`);
+  return g;},tall:2,
+ say(){return ['星期二，上星期五那一次院會接著開。','討論事項：委員會審完的議案，在這裡二讀、三讀。','有爭議、談不攏的議案，會交給黨團協商：各黨團派代表坐下來談。'][S.sub];},
+ btn(){return ['進行討論事項','如果有爭議呢？',null][S.sub];},act(){S.sub++;},done(){return S.sub===2;},
+ card:['黨團協商是什麼？','當選席次達 3 席、且席次較多的 5 個政黨可以各組一個黨團。議案有爭議時可以交黨團協商：每個黨團指派 2 位代表，由負責說明這個議案的委員當主席，全程錄影、錄音並刊登公報。談出共識就簽名成為協商結論，回到院會宣讀；超過一個月談不成，由院會處理。','立法院組織法第 33 條；立法院職權行使法第 68、70、71、71 條之 1']},
+// 10 週三四
+{svg(){return `<g transform="translate(0 30)">${label('')}${comRoom([['主席：「請部長說明這個法案。」'],['主席：「今天審不完，','明天上午 9 時繼續開會，現在休息。」'],['主席：「本案審查完竣。散會。」']][S.sub],false,S.sub?'主席（輪值召委）':'部長和官員')}${bill(308,150,{s:.7,mood:S.sub===2?'happy':'flat',still:true})}</g><g transform="translate(0 6)">${week(S.sub===2?[2,3]:S.sub===1?[2,3]:2)}</g>`;},tall:1,
+ say(){return ['星期三，委員會審法案。這是召委排進議程的案子。','傍晚了還沒審完。主席說「休息」，意思是這次會議還沒結束。','星期四接著審完。主席說「散會」，這一次會議才算結束。'][S.sub];},
+ btn(){return ['繼續審','到星期四',null][S.sub];},act(){S.sub++;},done(){return S.sub===2;},
+ card:['委員會一次會開幾天？','委員會的一次會議可以排好幾天。如果第一天就把排定的事情處理完，主席宣布散會，後面幾天就不用開；沒處理完就宣布休息，隔天繼續。議案怎麼在委員會被審查，可以在第一章「一個議案的一生」自己走一遍。','依會議紀錄的實際做法，不是條文規定；連開天數的統計見右側']},
+// 11 回顧
+{svg(){
+  let g=label('我的一週')+`<g transform="translate(0 44)">${week('all')}</g>`+floor(232);
+  g+=`<path d="M308 98v14h-192v-14" class="ln thin" style="stroke:var(--seal)"/><text x="212" y="130" text-anchor="middle" font-size="12" style="fill:var(--seal)" font-weight="700">星期五開始、下星期二接著開 ＝ 一次院會</text>`;
+  g+=me(180,196)+`<text x="180" y="154" text-anchor="middle" font-size="12.5">星期一、三、四：${COMS[S.com]}委員會（或考察）</text>`;
+  return g;},
+ say(){return S.type===2?'一週結束了。我沒有選區，週末留在辦公室讀下週的資料。':'一週結束了。週末我回選區，星期一再回來。';},
+ btn(){return null;},done(){return false;},
+ card:['一週的節奏','院會在星期二、五是議事規則明文規定的；委員會排在星期一、三、四，是實際運作的結果。週末怎麼過，每位委員都不一樣，這裡只是故事。','立法院議事規則第 20 條']}
+];
+const cur=()=>SCENES[S.scene];
+
+/* ---------- 現實對照 ---------- */
+const meet=c=>'https://lymeet.openfun.app/meet/'+encodeURIComponent(c);
+const lnk=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const tl=rows=>`<ol class="tl">${rows.map(r=>`<li><time>${r[0]}</time><span>${r[1]}</span></li>`).join('')}</ol>`;
+const bars=rows=>{const mx=Math.max(...rows.map(r=>r[1]));return `<div class="bars">${rows.map(r=>`<div><span>${r[0]}</span><i style="width:${Math.max(2,r[1]/mx*100)}%"></i><b>${r[1]}</b></div>`).join('')}</div>`;};
+const flow=a=>`<ol class="flow">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+const API='立法院 API（2026-12-20 擷取）';
+const REAL=[
+{h:'113 個席次怎麼分',doc:`<b>立法委員 113 人</b>${bars([['區域',73],['不分區',34],['原住民',6]])}`,cap:'區域立委每個選區選出一位；不分區依政黨票比例分配，各政黨當選名單中婦女不得低於二分之一。',src:'憲法增修條文第 4 條'},
+{h:'預備會議的程序',doc:`<div class="no">立法院議事規則第 19 條</div>${flow(['委員報到','就職宣誓','推選會議主席','院長選舉','副院長選舉'])}`,cap:'選舉會議的主席由委員互推。院長和副院長分開選，選票上印著全體立委的姓名，每人圈一位。',src:'立法院議事規則第 19 條；立法委員互選院長副院長辦法第 3、3-1、5 條'},
+{h:'一個會期有多少會要開',doc:`<div class="no">第 11 屆第 2 會期（2024 年下半年）　會議紀錄 387 筆</div>${bars([['委員會',186],['考察',83],['黨團協商',43],['公聽會',34],['院會',18],['聯席會議',13],['其他',10]])}`,cap:'這是資料庫裡歸在這個會期的會議紀錄筆數。一筆紀錄可能開好幾天。',src:API},
+{h:'法律怎麼寫助理',doc:`<div class="no">立法院組織法第 32 條第 1 項（節錄）</div><div>立法委員每人得置公費助理八人至十四人，由委員聘用……公費助理與委員同進退。</div>`,cap:'條文只規定人數和聘用方式，沒有規定助理要分成哪幾種。',src:'立法院組織法'},
+{h:'抽籤和換籤的規定',doc:`<div class="no">黨團所屬委員參加常設委員會抽籤辦法（節錄）</div><div><b>第 3 條</b>抽籤由副院長主持並代抽。</div><div><b>第 9 條</b>同黨團所屬委員於每年首次會期召集委員選舉人名冊編定前，得互換其所參加之委員會。</div>`,cap:'條文只寫到同黨團內互換，以及抽籤的無黨籍、少數黨團委員之間互換。不同黨團之間交換，條文沒有寫；2017 年曾有媒體報導這樣的例子。',src:lnk('抽籤辦法（立法院）','https://www.ly.gov.tw/Pages/ashx/File.ashx?FilePath=~/File/Attach/171785/File_194513.pdf')+'；'+lnk('無黨籍及少數黨團抽籤辦法','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=A0020068')},
+{h:'真實的召委選舉',doc:tl([['2020-09-23','第 10 屆第 2 會期：交通委員會三位委員同票，抽籤決定；另有委員會用推舉產生'],['2026-10-08','第 11 屆第 6 會期：8 個委員會都用推舉，沒有投票']]),cap:'票選、同票抽籤、協調後推舉，三種情況都發生過。',src:lnk('中央社 2020-09-23','https://www.cna.com.tw/news/firstnews/202009230040.aspx')+'；'+lnk('中央社 2026-10-08（聯合新聞網轉載）','https://udn.com/news/story/6656/9802074')},
+{h:'有多少委員上台總質詢',doc:`<div class="no">第 8 至第 10 屆，每個會期上台質詢的不同委員數（全院 113 席）</div>${bars([['最少的會期',82],['最多的會期',110]])}<div>多數會期在 90 到 105 位之間。沒上台的委員，紀錄上是「改提書面質詢」。</div>`,cap:'主席每次開場宣告的規則都一樣：即問即答，每位委員 30 分鐘。',src:'歐噴的立法院會議研究，依公報統計'},
+{h:'國是論壇，每場幾個人講',doc:`<div class="no">每場發言人數的中位數</div>${bars([['第 8 屆',12],['第 9 屆',8],['第 10 屆',5],['第 11 屆',6]])}`,cap:'資料從第 8 屆第 6 會期（2014 年）開始，第 11 屆算到 2026 年 12 月。第 10 屆 542 人次中有 540 人次、第 11 屆 624 人次中有 593 人次，來自當時的在野黨團。',src:API+'，公報的國是論壇紀錄共 350 場'},
+{h:'各委員會宣告的發言時間',doc:`<div class="no">第 11 屆第 2 會期，各委員會第 5 次全體委員會議</div><table><tr><th>委員會</th><th>本會委員</th><th>非本會委員</th></tr><tr><td>經濟</td><td>6＋2 分鐘</td><td>4＋1 分鐘</td></tr><tr><td>交通</td><td>6＋2 分鐘</td><td>4＋1 分鐘</td></tr><tr><td>社福及衛環</td><td>6＋2 分鐘</td><td>4 分鐘</td></tr><tr><td>財政</td><td>8 分鐘，可延 2 分鐘</td><td>5 分鐘</td></tr><tr><td>教育及文化</td><td>8 分鐘，可延 2 分鐘</td><td>4 分鐘</td></tr><tr><td>外交及國防</td><td>8 分鐘，可延 2 分鐘</td><td>5 分鐘</td></tr></table>`,cap:'這是六場會議裡主席的宣告，不同召委、不同議程可能不一樣。同一個會期的 83 場考察中，有 51 場排在星期一。',src:API+'，公報發言紀錄'},
+{h:'院會實際在星期幾開',doc:`<div class="no">第 11 屆第 2 會期　院會的開會日</div>${bars([['星期一',1],['星期二',15],['星期三',0],['星期四',0],['星期五',18]])}<div>18 次院會裡，14 次開兩天、3 次只開一天、1 次開三天。例如第 5 次會議是 10 月 18 日（五）和 22 日（二）。</div>`,cap:'同一個會期，黨團協商的紀錄有 43 場。',src:API+'；'+lnk('院會第 5 次會議',meet('院會-11-2-5'))},
+{h:'委員會一次會開幾天',doc:`<div class="no">第 11 屆第 2 會期　169 次全體委員會議</div>${bars([['開 1 天',114],['開 2 天',44],['開 3 天以上',11]])}`,cap:'大約三分之二的會議一天就結束。'+'例如交通委員會第 7 次全體委員會議開了 10 月 23 日（三）和 24 日（四）兩天。',src:API+'；'+lnk('交通委員會第 7 次全體委員會議',meet('委員會-11-2-23-7'))},
+{h:'真實的一週',doc:`<div class="no">2024 年 10 月 18 日至 25 日（第 11 屆第 2 會期）</div>${tl([['星期五','院會第 5 次會議（第 1 天）'],['星期一','3 個委員會開會，另有 5 場考察'],['星期二','院會第 5 次會議（第 2 天）、程序委員會'],['星期三','7 個委員會開會，1 場公聽會'],['星期四','6 個委員會開會，1 場聯席會議，1 場公聽會'],['星期五','院會第 6 次會議（第 1 天）']])}`,cap:'星期一到四另外還有 5 場黨團協商。',src:API}
+];
+let lastReal=null,cardUser=null;
+const wide=()=>matchMedia('(min-width:940px)').matches,cardOpen=()=>cardUser===null?wide():cardUser;
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.card')&&e.target.isConnected&&e.target.open!==cardOpen())cardUser=e.target.open;},true);
+function realHTML(cardH){
+  const k=S.scene,d=REAL[k],open=cur().done()||k===ST.length-1;
+  let h='<aside class="real" aria-label="制度小卡與現實對照">'+cardH+'<p class="eyebrow">現實對照</p>';
+  if(!open)h+='<div class="wait">完成這一步，看看現實中長什麼樣子。</div>';
+  else{h+=`<h2>${d.h}</h2><div class="doc ${k===lastReal?'':'fresh'}">${d.doc}</div><p class="cap">${d.cap}</p><p class="src">來源：${d.src}</p>`;lastReal=k;}
+  return h+'</aside>';
+}
+
+function render(){
+  const sc=cur(),last=S.scene===ST.length-1;
+  const card=sc.card;
+  const b=sc.btn?sc.btn():null,ch=sc.choices?sc.choices():null;
+  let h=`<header class="mast"><h1>新人立委<em>到職</em>日記</h1><div class="day"><b>${DAYS[S.scene]}</b></div></header>`;
+  h+=`<ol class="route tight" aria-label="進度">${ST.map((s,i)=>`<li class="${i<S.scene?'done':i===S.scene?'now':''}">${s}</li>`).join('')}</ol>`;
+  h+=`<div class="stage"><svg viewBox="0 0 360 ${sc.tall===2?330:sc.tall?300:270}" role="img" aria-label="${ST[S.scene]}場景">${sc.svg()}</svg></div>`;
+  h+=`<div class="bubble" aria-live="polite">${sc.say()}</div>`;
+  if(ch)h+=`<div class="choices ${ch.length>3?'two':''}">${ch.map(c=>`<button class="lock open" data-act="pick" data-i="${c[0]}"><b>${c[1]}</b>${c[2]?`<span>${c[2]}</span>`:''}</button>`).join('')}</div>`;
+  if(b)h+=`<button class="go" data-act="do">${b}</button>`;
+  else if(sc.done()&&!last)h+=`<button class="go alt" data-act="next">下一站：${ST[S.scene+1]} →</button>`;
+  h+=realHTML(`<details class="card" ${cardOpen()?'open':''}><summary>制度小卡：${card[0]}</summary><p>${card[1]}</p>${card[2]?`<small>${card[2]}</small>`:''}</details>`);
+  if(last){
+    const cnt=ROLES.map((r,i)=>S.staff.filter(s=>s===i).length);
+    h+=`<section class="end">
+    <div class="facts"><div class="fact"><b>8</b><span>個會期，任期 4 年</span></div><div class="fact"><b>${S.staff.length}</b><span>位助理（上限 14）</span></div><div class="fact"><b>1</b><span>個委員會</span></div></div>
+    <h2>這是你的立委生活</h2>
+    <p>${TYPES[S.type][0]}，${COMS[S.com]}委員會${S.com===S.want?'（換籤換來的）':'（抽籤抽到的，原本想去'+COMS[S.want]+'）'}。辦公室有政策助理 ${cnt[0]} 位、選服助理 ${cnt[1]} 位、公關助理 ${cnt[2]} 位。總質詢${S.q?'改提書面':'上台口頭質詢'}。</p>
+    <p>這些選擇沒有標準答案。接下來四年，每個星期大致都是這個節奏。</p>
+    <a class="go alt" href="${CH1}" target="_blank" rel="noopener">下一章：一個議案的一生 →</a>
+    <button class="linkbtn" data-act="reset">重新到職一次</button>
+  </section>`;}
+  else if(S.scene||S.type!==null)h+=`<button class="linkbtn" data-act="reset">從頭開始</button>`;
+  h+=`<p class="note">主角是虛構的新人立委，故事裡的情節都是假想的；制度小卡依現行法規撰寫（2026-12-20 核對條文），沒有條文依據的做法都有註明。助理的分工、抽籤的結果和週末的安排是故事設定。「現實對照」的統計來自立法院 API 與公報，只呈現程序，不代表對任何人或政黨的立場。</p>`;
+  document.getElementById('app').innerHTML=h;
+}
+function handle(el){
+  const a=el.dataset.act,sc=cur();
+  if(a==='do'){if(!sc.btn||!sc.btn())return;sc.act();}
+  else if(a==='pick'){const ch=sc.choices&&sc.choices(),i=+el.dataset.i;if(!ch||!ch.some(c=>c[0]===i))return;sc.pick(i);}
+  else if(a==='next'){if(!sc.done()||S.scene>=ST.length-1)return;S.scene++;S.sub=0;}
+  else if(a==='reset')S=FRESH();
+  else return;
+  render();
+  if(a==='next'||a==='reset')window.scrollTo({top:0});
+  const f=document.querySelector('.go,.choices button');if(f)f.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)handle(el);});
+function start(d){
+  if(d&&d.v===2&&d.S&&Array.isArray(d.S.staff)&&SCENES[d.S.scene])S=d.S;
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>({v:2,S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
