@@ -66,6 +66,12 @@ svg .kai{font-family:var(--kai)}
 .mute{stroke:var(--rule)}
 .fi{fill:var(--ink)}
 .paper{fill:var(--sheet);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.paper.alt{fill:var(--wash)}
+.mini{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.mini.alt{fill:var(--wash)}
+.mini.pick{stroke:var(--seal);stroke-width:3}
+svg text.res.held{fill:var(--ledger)}
+svg text.res{fill:var(--seal);font-family:var(--kai);font-weight:700}
 .other{fill:var(--wash);stroke:var(--muted);stroke-width:1.4;stroke-linejoin:round}
 .skin{fill:var(--sheet);stroke:var(--ink);stroke-width:2}
 .p1{fill:var(--ledger);stroke:var(--ink);stroke-width:2}
@@ -208,7 +214,7 @@ function bill(x,y,o={}){
   (o.seals||[]).forEach((_,i)=>ex+=`<circle cx="${-12+i*8}" cy="22" r="3.2" class="sealfill"/>`);
   for(let i=0;i<(o.dust||0);i++)ex+=`<circle cx="${-16+((i*11)%34)}" cy="${-31-(i%2)*3}" r="${2+(i%3)*.6}" class="dust"/>`;
   if(o.law)ex+=`<path d="M-20 8l40 -14v9l-40 14z" class="sealfill"/><text x="0" y="12" text-anchor="middle" font-size="9" font-weight="700" style="fill:#fff" transform="rotate(-19)">法律</text>`;
-  const inner=`<g class="${o.still?'':'bob'}"><path d="M-8 28v9M8 28v9" class="ln"/><path d="M-20 -28h30l10 10v46h-40z" class="paper"/><path d="M10 -28v10h10" class="ln thin"/><path d="M-13 -18h16M-13 14h26" class="ln thin mute"/>${eyes}<path d="${mouth}" class="ln"/>${ex}</g>`;
+  const inner=`<g class="${o.still?'':'bob'}"><path d="M-8 28v9M8 28v9" class="ln"/><path d="M-20 -28h30l10 10v46h-40z" class="paper ${o.alt?'alt':''}"/><path d="M10 -28v10h10" class="ln thin"/>${o.tag?`<text x="-4" y="-14" text-anchor="middle" font-size="9" font-weight="700">${o.tag}</text>`:'<path d="M-13 -18h16" class="ln thin mute"/>'}<path d="M-13 14h26" class="ln thin mute"/>${eyes}<path d="${mouth}" class="ln"/>${ex}</g>`;
   return `<g transform="translate(${x} ${y}) rotate(${o.rot||0}) scale(${o.s||1})"><g class="${o.pop?'pop':''}">${inner}</g></g>`;
 }
 function other(x,y,r=0,s=1){return `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M-14 -20h20l8 8v32h-28z" class="other"/>`;}
@@ -230,6 +236,31 @@ function chamber(speech){
   g+=person(180,50,'p2')+`<path d="M130 70h100v44h-100z" class="wood"/><text x="180" y="97" text-anchor="middle" font-size="12">主席</text>`;
   if(speech)g+=speech;
   for(let r=0;r<2;r++)for(let i=0;i<9;i++)g+=`<circle cx="${60+i*30+(r?15:0)}" cy="${250+r*14}" r="5" class="p3"/>`;
+  return g;
+}
+
+/* 委員會併案審查：正常流程與「保留」岔路共用 */
+function committee(n,reserve){
+  const fin=n>=ARTS;
+  const RES=['兩案相同',reserve?'保留':'採院版','照委員版'];
+  const SP=[['主席：「第 1 條兩案相同，','有無異議？…通過。」'],
+    reserve?['委員：「院版沒有扶手，我反對！」','主席：「第 2 條先保留。」']:['主席：「第 2 條兩案文字不同，','採院版文字，有無異議？…通過。」'],
+    ['主席：「第 3 條只有委員版有，','照案通過，有無異議？…通過。」']];
+  let g=label('內政委員會　併案審查')+floor(264);
+  for(let i=0;i<ARTS;i++){
+    const x=92+i*88,done=i<n,held=reserve&&i===1;
+    const mini=(dx,t,alt,pick,drop,none)=>none?`<rect x="${dx-15}" y="50" width="30" height="36" rx="2" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:4 3"/><text x="${dx}" y="72" text-anchor="middle" font-size="10" class="lbl">無</text>`
+      :`<g ${drop?'opacity=".35"':''}><rect x="${dx-15}" y="50" width="30" height="36" rx="2" class="mini ${alt?'alt':''} ${pick?'pick':''}"/><text x="${dx}" y="72" text-anchor="middle" font-size="10" font-weight="700">${t}</text></g>`;
+    g+=`<g transform="translate(${x} 0)"><text text-anchor="middle" y="43" font-size="12.5" font-weight="${i===n?700:500}" ${i>n?'opacity=".55"':''}>第 ${i+1} 條</text>`;
+    g+=mini(-17,'我',false,done&&i!==1,done&&i===1&&!reserve,false)+mini(17,'院版',true,done&&(i===0||(i===1&&!reserve)),false,i===2);
+    if(done)g+=`<text text-anchor="middle" y="101" font-size="12" class="res ${held?'held':''} ${i===n-1?'pop':''}">${RES[i]}</text>`;
+    g+='</g>';
+  }
+  if(n>0)g+=say(180,108,SP[n-1],236);
+  [70,125,180,235,290].forEach((x,i)=>g+=person(x,188,['p1','p2','p3','p1','p2'][i],{hand:reserve&&n===2&&i%2===0}));
+  g+=`<ellipse cx="180" cy="236" rx="150" ry="24" class="wood"/>`;
+  if(fin)g+=bill(180,226,{s:.68,mood:reserve?'flat':'happy',seals:[1,1,1],tag:'報告',pop:true})+(reserve?stamp(78,238,'交黨團協商',-8):stamp(64,238,'審查完竣',-8));
+  else g+=bill(158,226,{s:.62,mood:n===2?'wow':'flat',seals:[1,1,1]})+bill(202,226,{s:.62,mood:'flat',alt:true,tag:'院版'});
   return g;
 }
 
@@ -293,40 +324,27 @@ const SCENES=[
   [44,80,270,306].forEach((x,i)=>g+=other(x,202,(i%2?3:-4)));
   g+=`<g transform="translate(288 34)"><rect x="-36" y="0" width="72" height="50" rx="4" class="paper"/><rect x="-36" y="0" width="72" height="14" class="sealfill"/><text text-anchor="middle" y="38" font-size="17" class="kai" font-weight="700" ${w?'':'opacity=".5"'}>第 ${Math.max(w,1)} 週</text></g>`;
   if(w>=3&&!picked)g+=`<path d="M20 130l34 28M20 130l12 40M20 152q16 -2 20 -14M20 166q22 -2 30 -22" class="ln thin mute"/>`;
-  if(picked){g+=person(108,180,'p1',{hand:true,pop:true})+say(108,92,['召委：「下週審你！」'],140)+bill(186,186,{mood:'wow',seals:[1,1,1],dust:2});}
+  if(picked){g+=person(108,180,'p1',{hand:true,pop:true})+say(134,88,['召委：「院版到了，兩案一起審！」'],236)+bill(170,186,{mood:'wow',seals:[1,1,1],dust:2})+bill(220,186,{mood:'happy',alt:true,tag:'院版',pop:true});}
   else{
     g+=bill(176,200,{rot:-90,mood:w?'sleep':'flat',still:true,dust:w,seals:[1,1,1]});
-    if(w)g+=`<text x="214" y="180" font-size="15" class="zz kai">z</text><text x="226" y="166" font-size="19" class="zz kai" style="animation-delay:.6s">Z</text>`;
+    if(w===1)g+=person(108,180,'p1',{pop:true})+say(134,88,['召委：「等行政院的版本來再審。」'],236);
+    else if(w)g+=`<text x="214" y="180" font-size="15" class="zz kai">z</text><text x="226" y="166" font-size="19" class="zz kai" style="animation-delay:.6s">Z</text>`;
   }
   return g;
 },
- say(){const w=S.week;return w===0?'我被送到內政委員會，躺上了待審的架子。':w<2?'旁邊還有好多議案在排隊。':w<4?'今天也沒有排到我…':w<WEEKS?'有人還記得我嗎？':'終於！召集委員把我排進下週的議程。';},
+ say(){const w=S.week;return w===0?'我被送到內政委員會，躺上了待審的架子。':w<2?'這一次，召委想等行政院自己的版本（院版）來了再一起審。':w<4?'院版還沒來，今天也沒有排到我…':w<WEEKS?'有人還記得我嗎？':'行政院的版本到了！召委把我們排在一起，下週審。';},
  btn(){return S.week<WEEKS?(S.week?`再等一週（第 ${S.week} 週）`:'等一週'):null;},
  act(){if(S.week<WEEKS)S.week++;},
  done(){return S.week>=WEEKS;},
- card:['誰決定先審哪一案？','每個委員會有兩位召集委員（召委），議程由輪值的召委決定。沒被排到的議案只能等，而且沒有期限。','立法院各委員會組織法第 3 條之 4、第 4 條之 1']
+ card:['誰決定先審哪一案？','每個委員會有兩位召集委員（召委），議程由輪值的召委決定，沒有期限，條文也沒有規定要排哪些案。這個故事裡，召委等的是行政院自己提出的版本（院版）；現實中排不排的考量有很多種，等院版只是其中一種情況。','立法院各委員會組織法第 3 條之 4、第 4 條之 1']
 },
 // 4 委員會
-{svg(){
-  const n=S.sub,fin=n>=ARTS;
-  let g=label('內政委員會　逐條審查')+floor(262);
-  for(let i=0;i<ARTS;i++){
-    const x=92+i*88;
-    g+=`<g transform="translate(${x} 60)"><rect x="-30" y="-24" width="60" height="48" rx="3" class="paper" ${i===n?'':'opacity=".75"'}/><text text-anchor="middle" y="-4" font-size="13" font-weight="700">第 ${i+1} 條</text>`;
-    if(i<n)g+=`<g transform="rotate(-10)"><g class="stamp ${i===n-1?'stampin':''}"><rect x="-22" y="2" width="44" height="19" rx="2"/><text text-anchor="middle" y="16" font-size="12">通過</text></g></g>`;
-    else g+=`<path d="M-18 8h36M-18 14h24" class="ln thin mute"/>`;
-    g+='</g>';
-  }
-  [70,125,180,235,290].forEach((x,i)=>g+=person(x,168,['p1','p2','p3','p1','p2'][i],{hand:n>0&&!fin}));
-  g+=`<ellipse cx="180" cy="218" rx="150" ry="26" class="wood"/>`+bill(180,206,{s:.7,mood:fin?'happy':'flat',seals:[1,1,1]});
-  if(fin)g+=stamp(180,130,'審查完竣',-6);
-  return g;
-},
- say(){const n=S.sub;return n===0?'5 月 1 日，委員們坐下來，一條一條看我。好緊張。':n<ARTS?`第 ${n} 條，大家都同意！`:'三條全數通過，沒有人要保留，也不用協商。';},
+{svg(){return committee(S.sub,false);},
+ say(){return ['5 月 1 日，我和院版被擺在一起，一條一條比。','第 1 條我們寫得一樣，沒有人有意見。','第 2 條我們寫得不一樣，大家決定用院版的。','第 3 條只有我有，照我的通過。我們合成了一份審查報告。'][S.sub];},
  btn(){return S.sub<ARTS?`審查第 ${S.sub+1} 條`:null;},
  act(){if(S.sub<ARTS)S.sub++;},
  done(){return S.sub>=ARTS;},
- card:['委員會審查','委員會會請機關說明、委員詢答，再逐條討論。有共識的條文通過；吵不出結果的條文會「保留」，之後送黨團協商。這次很順利，一條都沒保留。','立法院各委員會組織法第 10 條之 1；「保留」是議事慣例，沒有條文']
+ card:['併案審查','同一件事有好幾個版本時，委員會會放在一起逐條比較，每一條選一個版本或改寫，最後合成一份審查報告送回院會。這次每一條都有共識；吵不出結果的條文會「保留」，之後送黨團協商。','立法院各委員會組織法第 10 條之 1、第 11 條；併案審查和「保留」是議事慣例，沒有條文']
 },
 // 5 二三讀
 {svg(){
@@ -340,7 +358,7 @@ const SCENES=[
   if(n>=2)g+=stamp(306,196,'三讀',6);
   return g;
 },
- say(){const NG=viaNego();return S.sub===0?(NG?dstr(dayN())+'，我帶著協商結論回到院會。':'5 月 23 日，我帶著審查報告回到院會。'):S.sub===1?(NG?'二讀：照協商結論通過，沒有人再反對。':'二讀：沒有人反對，一下就過了。'):'三讀也通過！全院的委員都同意我了。';},
+ say(){const NG=viaNego();return S.sub===0?(NG?dstr(dayN())+'，我帶著協商結論回到院會。':'5 月 23 日，我們合成的審查報告回到院會。'):S.sub===1?(NG?'二讀：照協商結論通過，沒有人再反對。':'二讀：沒有人反對，一下就過了。'):'三讀也通過！全院的委員都同意我了。';},
  btn(){return S.sub===0?'進行二讀':S.sub===1?'進行三讀':null;},
  act(){if(S.sub<2)S.sub++;},
  done(){return S.sub>=2;},
@@ -383,7 +401,7 @@ const EXPIRE={svg(){
   if(end)g+=stamp(170,150,'屆期不續審',-8);
   return g;
 },
- say(){return ['我被送到內政委員會，躺上了待審的架子。','召委來了！…拿走的是我隔壁那一本。','會期結束了，還是沒有排到我。','新的議案一直送進來，把我壓在下面。','召委換了好幾任，沒有人想起我。','任期結束。我沒被審完，就這樣歸零了。'][S.sub];},
+ say(){return ['我被送到內政委員會，躺上了待審的架子。','召委來了！…拿走的是我隔壁那一本。','會期結束了。院版沒來，也沒有排到我。','新的議案一直送進來，把我壓在下面。','召委換了好幾任，院版始終沒有出現。','任期結束。我沒被審完，就這樣歸零了。'][S.sub];},
  btn(){return ['等幾週','等到會期結束','再等一年','再等一年','等到任期結束',null][S.sub];},
  act(){if(S.sub<5)S.sub++;},
  done(){return false;},
@@ -393,34 +411,19 @@ const EXPIRE={svg(){
 
 /* ---------- 岔路：保留協商 ---------- */
 const N_ST=['提案','連署','一讀','等排審','委員會','協商','二三讀','公布'];
-const NC={svg(){
-  const n=S.sub,fin=n>=ARTS;
-  let g=label('內政委員會　逐條審查')+floor(262);
-  for(let i=0;i<ARTS;i++){
-    const x=92+i*88,keep=i===1;
-    g+=`<g transform="translate(${x} 60)"><rect x="-30" y="-24" width="60" height="48" rx="3" class="paper" ${i===n?'':'opacity=".75"'}/><text text-anchor="middle" y="-4" font-size="13" font-weight="700">第 ${i+1} 條</text>`;
-    if(i<n)g+=`<g transform="rotate(-10)"><g class="${keep?'hold':'stamp'} ${i===n-1?'stampin':''}"><rect x="-22" y="2" width="44" height="19" rx="2"/><text text-anchor="middle" y="16" font-size="12">${keep?'保留':'通過'}</text></g></g>`;
-    else g+=`<path d="M-18 8h36M-18 14h24" class="ln thin mute"/>`;
-    g+='</g>';
-  }
-  [70,125,180,235,290].forEach((x,i)=>g+=person(x,168,['p1','p2','p3','p1','p2'][i],{hand:n===2?i%2===0:(n>0&&!fin)}));
-  if(n===2)g+=say(125,104,['「這條我不同意！」'],124);
-  g+=`<ellipse cx="180" cy="218" rx="150" ry="26" class="wood"/>`+bill(180,206,{s:.7,mood:n===2?'wow':fin?'flat':'flat',seals:[1,1,1]});
-  if(fin)g+=stamp(180,130,'交黨團協商',-6);
-  return g;
-},
- say(){return ['如果…委員會裡有人不同意我呢？','第 1 條，大家都同意！','第 2 條吵起來了。先「保留」，晚點再說。','審查完了，但第 2 條沒有結論，我得去黨團協商。'][S.sub];},
+const NC={svg(){return committee(S.sub,true);},
+ say(){return ['如果…第 2 條我和院版差很多呢？','第 1 條我們寫得一樣，沒有人有意見。','第 2 條吵起來了：我要扶手，院版不要。先「保留」。','第 3 條照我的通過。但第 2 條沒結論，得去黨團協商。'][S.sub];},
  btn(){return S.sub<ARTS?`審查第 ${S.sub+1} 條`:null;},
  act(){if(S.sub<ARTS)S.sub++;},
  done(){return S.sub>=ARTS;},
- card:['什麼是保留？','委員會談不出共識的條文可以先「保留」，不在委員會做決定。審查完後，委員會要決定這個案子要不要交給黨團協商。','立法院各委員會組織法第 10 條之 1、職權行使法第 68 條；「保留」是議事慣例']
+ card:['什麼是保留？','兩個版本差太多、委員會談不出共識的條文，可以先「保留」，不在委員會做決定。審查完後，委員會要決定這個案子要不要交給黨團協商。','立法院各委員會組織法第 10 條之 1、職權行使法第 68 條；「保留」是議事慣例']
 };
 const NN={svg(){
   const k=S.sub;
   let g=label('黨團協商　第 2 條：長椅要不要有扶手？')+floor(258);
   ['甲黨團','乙黨團','丙黨團'].forEach((t,i)=>{const x=84+i*96;g+=person(x,166,['p1','p2','p3'][i],{hand:k===3})+`<text x="${x}" y="142" text-anchor="middle" font-size="11" class="lbl">${t}</text>`;});
   g+=`<path d="M40 196h280v16h-280zM60 212v46M300 212v46" class="wood"/>`+bill(180,224,{s:.62,mood:k===1?'sad':k===3?'happy':'flat',seals:[1,1,1]});
-  if(k===1)g+=say(96,52,['「一定要有扶手！」'],128)+say(262,86,['「不要扶手！」'],104);
+  if(k===1)g+=say(100,52,['「照委員版，要扶手！」'],156)+say(262,86,['「照院版，不要！」'],132);
   if(k===2)g+=say(180,60,['「那…扶手做成可以收起來的？」'],214);
   if(k===3){
     g+=`<g transform="translate(180 76)"><g class="pop"><rect x="-64" y="-36" width="128" height="72" rx="3" class="paper"/><text text-anchor="middle" y="-12" font-size="15" class="kai" font-weight="700">協商結論</text><path d="M-46 0h92" class="ln thin mute"/></g>`;
@@ -444,7 +447,7 @@ const NV={svg(){
   let g=label('黨團協商　第 2 條：長椅要不要有扶手？')+floor(258);
   ['甲黨團','乙黨團','丙黨團'].forEach((t,i)=>{const x=84+i*96;g+=person(x,166,['p1','p2','p3'][i])+`<text x="${x}" y="142" text-anchor="middle" font-size="11" class="lbl">${t}</text>`;});
   g+=`<path d="M40 196h280v16h-280zM60 212v46M300 212v46" class="wood"/>`+bill(180,224,{s:.62,mood:k?'sad':'flat',seals:[1,1,1]});
-  if(k===1)g+=say(96,52,['「一定要有扶手！」'],128)+say(262,86,['「不要扶手！」'],104);
+  if(k===1)g+=say(100,52,['「照委員版，要扶手！」'],156)+say(262,86,['「照院版，不要！」'],132);
   if(k===2)g+=say(96,52,['「這點不能讓。」'],116)+say(262,86,['「那就沒得談。」'],116);
   if(k===3)g+=`<g transform="translate(300 34)"><rect x="-40" y="0" width="80" height="50" rx="4" class="paper"/><rect x="-40" y="0" width="80" height="14" class="sealfill"/><text text-anchor="middle" y="38" font-size="15" class="kai" font-weight="700">滿一個月</text></g>`+stamp(150,84,'協商不成',-8);
   return g;
@@ -461,10 +464,10 @@ const VV={tall:1,svg(){
   g+=`<g transform="translate(236 62)"><g class="${k===2?'bang':''}"><path d="M0 0l22 -14" class="ln"/><rect x="16" y="-26" width="20" height="12" rx="2" class="dark" transform="rotate(-32 26 -20)"/></g></g>`;
   g+=bill(34,212,{s:.55,mood:k?'happy':'flat',seals:[1,1,1]});
   if(k===0){
-    g+=`<g transform="translate(126 164)"><rect x="-52" y="-30" width="104" height="60" rx="3" class="paper"/><text text-anchor="middle" y="-6" font-size="13" font-weight="700">甲案</text><text text-anchor="middle" y="14" font-size="12">要有扶手</text></g>`;
-    g+=`<g transform="translate(262 164)"><rect x="-52" y="-30" width="104" height="60" rx="3" class="paper"/><text text-anchor="middle" y="-6" font-size="13" font-weight="700">乙案</text><text text-anchor="middle" y="14" font-size="12">不要扶手</text></g>`;
+    g+=`<g transform="translate(126 164)"><rect x="-52" y="-30" width="104" height="60" rx="3" class="paper"/><text text-anchor="middle" y="-6" font-size="13" font-weight="700">委員版</text><text text-anchor="middle" y="14" font-size="12">要有扶手</text></g>`;
+    g+=`<g transform="translate(262 164)"><rect x="-52" y="-30" width="104" height="60" rx="3" class="paper"/><text text-anchor="middle" y="-6" font-size="13" font-weight="700">院版</text><text text-anchor="middle" y="14" font-size="12">不要扶手</text></g>`;
   }else{
-    g+=`<rect x="72" y="122" width="266" height="100" rx="5" class="board"/><text x="205" y="140" text-anchor="middle" font-size="11.5" class="lbl">表決：第 2 條採甲案（要有扶手）</text>`;
+    g+=`<rect x="72" y="122" width="266" height="100" rx="5" class="board"/><text x="205" y="140" text-anchor="middle" font-size="11.5" class="lbl">表決：第 2 條採委員版（要有扶手）</text>`;
     g+=`<text x="140" y="164" text-anchor="middle" font-size="19" class="kai yes" font-weight="700">贊成 58</text><text x="270" y="164" text-anchor="middle" font-size="19" class="kai no" font-weight="700">反對 51</text>`;
     const blk=(n,x0,c)=>{let o='';for(let i=0;i<n;i++)o+=`<rect x="${x0+(i%15)*7}" y="${174+Math.floor(i/15)*7}" width="5.5" height="5.5" class="${c} ${k===1?'pop':''}" style="animation-delay:${i*14}ms"/>`;return o;};
     g+=blk(58,88,'yesf')+blk(51,218,'nof');
@@ -473,7 +476,7 @@ const VV={tall:1,svg(){
   }
   return g;
 },
- say(){return ['6 月 13 日，我回到院會。第 2 條有兩個版本，誰也不讓。','58 比 51，「要有扶手」的版本贏了。','三讀通過。但這一次，不是每個人都同意我。'][S.sub];},
+ say(){return ['6 月 13 日，我回到院會。第 2 條：我的版本對上院版，誰也不讓。','58 比 51，我的版本贏了：要有扶手。','三讀通過。但這一次，不是每個人都同意我。'][S.sub];},
  btn(){return ['開始表決','進行三讀',null][S.sub];},
  act(){if(S.sub<2)S.sub++;},
  done(){return S.sub>=2;},
@@ -493,7 +496,7 @@ const FR={tall:1,svg(){
     g+=bill(180,92,{mood:'happy',seals:[1,1,1],pop:true})+`<path d="M138 84h-16M140 98h-22M138 112h-14" class="ln thin"/>`;
     return g;
   }
-  let g=chamber(k===1?say(180,116,['委員：「這個案子很急，','我提議逕付二讀！」'],186):'');
+  let g=chamber(k===1?say(180,116,['委員：「這個案子很急，不等院版了，','我提議逕付二讀！」'],238):'');
   if(k<2)g+=other(40,206,-4)+other(84,206,3)+bill(180,196,{mood:k?'wow':'happy',seals:[1,1,1]})+other(276,206,5)+other(320,206,-3);
   else{
     g+=bill(34,212,{s:.55,mood:'wow',seals:[1,1,1]});
@@ -504,7 +507,7 @@ const FR={tall:1,svg(){
   }
   return g;
 },
- say(){return ['如果…有人覺得我很急，不想等委員會呢？','主席才唸完我的名字，就有委員舉手。','60 比 49，通過！我不用交給委員會了。','委員會那一站，我直接跳過。再見了，架子上的大家！'][S.sub];},
+ say(){return ['如果…有人覺得我很急，不想等院版和委員會呢？','主席才唸完我的名字，就有委員舉手。','60 比 49，通過！我不用交給委員會了。','委員會那一站，我直接跳過。再見了，架子上的大家！'][S.sub];},
  btn(){return ['輪到我了','院會表決','跳過委員會',null][S.sub];},
  act(){if(S.sub<3)S.sub++;},
  done(){return S.sub>=3;},
@@ -627,7 +630,7 @@ function render(){
   else if(endedX)h+=`<section class="end">
     <div class="facts"><div class="fact"><b>1,064</b><span>天，從出生到歸零</span></div><div class="fact"><b>0</b><span>次被排進議程</span></div><div class="fact"><b>15</b><span>人連署，要重來</span></div></div>
     <h2>沒被否決，只是沒被排到</h2>
-    <p>沒有人投票反對這個議案。它只是一直沒被召委排進議程，等到任期結束。現實中這是最常見的結局：第 10 屆立法院約有一半的法律案停在這一站。</p>
+    <p>沒有人投票反對這個議案。它只是一直等不到院版、沒被召委排進議程，直到任期結束。現實中這是最常見的結局：第 10 屆立法院約有一半的法律案停在這一站。</p>
     <button class="go alt" data-act="branch" data-r="nego">看下一條岔路：保留協商 →</button>
     <button class="linkbtn" data-act="reset">回到最順利的那條路</button>
   </section>`;
@@ -649,7 +652,7 @@ function render(){
   else if(endedF)h+=`<section class="end">
     <div class="facts"><div class="fact"><b>51</b><span>天，從出生到公布</span></div><div class="fact"><b>0</b><span>次委員會審查</span></div><div class="fact"><b>60:49</b><span>逕付二讀的票數</span></div></div>
     <h2>最快，但少了一站</h2>
-    <p>比最順利的那條路還快 42 天。代價是跳過了委員會：沒有機關說明、沒有委員詢答、沒有逐條審查。</p>
+    <p>比最順利的那條路還快 42 天。代價是跳過了委員會：沒有等院版、沒有機關說明、沒有委員詢答、沒有逐條審查。</p>
     <p>五條路都走完了。同一個議案，可能 51 天就變成法律，也可能躺了 1,064 天後歸零。差別不在議案本身，而在它被怎麼處理。</p>
     <button class="linkbtn" data-act="reset">回到最順利的那條路</button>
   </section>`;
